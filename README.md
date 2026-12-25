@@ -20,6 +20,8 @@ Full report: [`report/Certification-MODFLOW-SWMM.pdf`](report/Certification-MODF
 | **EPA SWMM 5.2.4** | **3 findings, each with a tested fix** (below) |
 
 ### SWMM findings
+Reported to EPA as [issue 253](https://github.com/USEPA/Stormwater-Management-Model/issues/253) (buffer overflow), [issue 254](https://github.com/USEPA/Stormwater-Management-Model/issues/254) (unit constants) and [issue 255](https://github.com/USEPA/Stormwater-Management-Model/issues/255) (kinematic-wave tolerance).
+
 1. **Buffer overflow on the input path.** `getAbsolutePath()` writes `realpath()` output (needs 4096 bytes) into the 260-byte `InpDir`.
    Any relative input path aborts a fortified Linux build, and long paths overflow (AddressSanitizer: global-buffer-overflow, 326-byte write).
    Fix: `swmm/patches/inpdir_overflow.patch`.
