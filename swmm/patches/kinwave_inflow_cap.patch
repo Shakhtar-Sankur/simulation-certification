@@ -1,0 +1,23 @@
+--- a/src/solver/kinwave.c
++++ b/src/solver/kinwave.c
+@@ -101,6 +101,12 @@
+     // --- normalize inflow
+     qin = (*qinflow) / Conduit[k].barrels / Qfull;
+ 
++    // --- a conduit cannot carry more than its full flow, so cap the
++    //     inflow before the continuity equation is solved (the excess
++    //     stays at the upstream node); capping it only after the solve
++    //     solved the conduit with more inflow than the node gave up
++    if ( qin > 1.0 ) qin = 1.0;
++
+     // --- compute evaporation and infiltration loss rate
+     q3 = link_getLossRate(j, KW, qin*Qfull, tStep) / Qfull;
+ 
+@@ -150,7 +156,6 @@
+ 
+         // --- compute normalized outlet flow from outlet area
+         qout = Beta1 * xsect_getSofA(pXsect, aout*Afull);
+-        if ( qin > 1.0 ) qin = 1.0;
+     }
+ 
+     // --- save new flows and areas

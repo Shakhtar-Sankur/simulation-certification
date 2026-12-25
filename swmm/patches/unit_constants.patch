@@ -1,23 +1,27 @@
---- a/src/solver/swmm5.c	2023-10-10 12:49:35.000000000 +0000
-+++ b/src/solver/swmm5.c	2026-12-25 16:26:37.536381515 +0000
-@@ -108,16 +108,16 @@
+--- a/src/solver/swmm5.c
++++ b/src/solver/swmm5.c
+@@ -108,16 +108,18 @@
        {12.0,      304.8     },         // RAINDEPTH (in, mm --> ft)
        {1036800.0, 26334720.0},         // EVAPRATE (in/day, mm/day --> ft/sec)
        {1.0,       0.3048    },         // LENGTH (ft, m --> ft)
 -      {2.2956e-5, 0.92903e-5},         // LANDAREA (ac, ha --> ft2)
 -      {1.0,       0.02832   },         // VOLUME (ft3, m3 --> ft3)
-+      {1.0/43560.0, 1.0/107639.10416709722},         // LANDAREA (ac, ha --> ft2)
-+      {1.0,       0.028316846592},         // VOLUME (ft3, m3 --> ft3)
-       {1.0,       1.608     },         // WINDSPEED (mph, km/hr --> mph)
+-      {1.0,       1.608     },         // WINDSPEED (mph, km/hr --> mph)
++      {2.295684113865932e-5, 9.290304e-6}, // LANDAREA (ac, ha --> ft2)
++      {1.0,       0.028316846592},     // VOLUME (ft3, m3 --> ft3)
++      {1.0,       1.609344  },         // WINDSPEED (mph, km/hr --> mph)
        {1.0,       1.8       },         // TEMPERATURE (deg F, deg C --> deg F)
-       {2.203e-6,  1.0e-6    },         // MASS (lb, kg --> mg)
+-      {2.203e-6,  1.0e-6    },         // MASS (lb, kg --> mg)
++      {2.204622621848776e-6, 1.0e-6}, // MASS (lb, kg --> mg)
        {43560.0,   3048.0    }          // GWFLOW (cfs/ac, cms/ha --> ft/sec)
        };
  const double Qcf[6] =                  // Flow Conversion Factors:
 -    {1.0,     448.831, 0.64632,        // cfs, gpm, mgd --> cfs
 -     0.02832, 28.317,  2.4466 };       // cms, lps, mld --> cfs
-+    {1.0,     448.8311688311688, 0.6463168888888889,        // cfs, gpm, mgd --> cfs
-+     0.028316846592, 28.316846592, 2.4465755455488 };       // cms, lps, mld --> cfs
++    {1.0,     448.83116883116884,       // cfs, gpm --> cfs
++              0.6463168831168831,       // mgd --> cfs
++     0.028316846592, 28.316846592,      // cms, lps --> cfs
++              2.4465755455488 };        // mld --> cfs
  
  //-----------------------------------------------------------------------------
  //  Shared variables
