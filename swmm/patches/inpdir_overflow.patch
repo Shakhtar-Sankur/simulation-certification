@@ -1,0 +1,34 @@
+--- a/src/solver/swmm5.c	2023-10-10 12:49:35.000000000 +0000
++++ b/src/solver/swmm5.c	2026-12-25 16:33:30.665505525 +0000
+@@ -77,6 +77,7 @@
+ #include <stdio.h>
+ #include <stdlib.h>
+ #include <string.h>
++#include <limits.h>
+ #include <math.h>
+ #include <time.h>
+ #include <float.h>
+@@ -1590,14 +1591,21 @@
+         #ifdef WINDOWS
+             GetFullPathName((LPCSTR)fname, (DWORD)size, (LPSTR)absPath, NULL);
+         #else
+-            realpath(fname, absPath);
++        {
++            // realpath() needs a buffer of PATH_MAX bytes; absPath is smaller
++            char resolved[PATH_MAX];
++            if (realpath(fname, resolved) == NULL) return;
++            if (strlen(resolved) >= size) return;
++            sstrncpy(absPath, resolved, size - 1);
++        }
+         #endif
+     }
+ 
+     // --- otherwise copy fname to absPath
+     else
+     {
+-        sstrncpy(absPath, fname, strlen(fname));
++        if (strlen(fname) >= size) return;
++        sstrncpy(absPath, fname, size - 1);
+     }
+ 
+     // --- trim file name portion of absPath

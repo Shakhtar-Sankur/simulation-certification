@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Physics-rule certification: MODFLOW 6 and EPA SWMM 5</title>
+<style>
+@page { size: A4; margin: 16mm 15mm; }
+body { font: 10pt/1.45 Georgia, 'Times New Roman', serif; color: #1a1a1a; margin: 0; background: #fff; }
+h1 { font: 700 19pt/1.2 Helvetica, Arial, sans-serif; margin: 0 0 4px; }
+h2 { font: 700 12.5pt/1.3 Helvetica, Arial, sans-serif; margin: 18px 0 6px; border-bottom: 1.5px solid #222; padding-bottom: 2px; }
+h3 { font: 700 10.5pt/1.3 Helvetica, Arial, sans-serif; margin: 12px 0 4px; }
+.sub { font: 10pt Helvetica, Arial, sans-serif; color: #555; margin-bottom: 12px; }
+table { border-collapse: collapse; width: 100%; margin: 6px 0 10px; font: 9pt/1.35 Helvetica, Arial, sans-serif; }
+th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; vertical-align: top; }
+th { background: #f0f0f0; }
+td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.verdict { display: flex; gap: 10px; margin: 8px 0 4px; }
+.box { flex: 1; border: 2px solid #222; padding: 8px 10px; font: 9.5pt/1.4 Helvetica, Arial, sans-serif; }
+.box b.big { display: block; font-size: 12pt; margin-bottom: 2px; }
+.pass { border-color: #1b6e3a; } .pass b.big { color: #1b6e3a; }
+.find { border-color: #a4441b; } .find b.big { color: #a4441b; }
+code { font: 8.6pt Menlo, Consolas, monospace; background: #f4f4f4; padding: 0 2px; }
+ul { margin: 4px 0 8px 18px; padding: 0; } li { margin: 2px 0; }
+.small { font-size: 8.8pt; color: #444; }
+.pb { page-break-before: always; }
+</style></head><body>
+
+<h1>Physics-rule certification of government simulation software</h1>
+<div class="sub">USGS MODFLOW 6.8.2 (groundwater) and EPA SWMM 5.2.4 (urban drainage) · Sankur Kundu · 25 December 2026</div>
+
+<p>Cities, water boards and regulators make decisions from these two programs. The usual way to test such software
+compares it against a few hand-built benchmark problems. This report uses a different test: <b>physics rules with exact answers</b>.
+If a model is mirrored left to right, its answer must be the mirror image. If every input is converted from feet to metres, the answer
+must not change. If the same inputs are listed in a different order, the answer must not change. Each rule is applied to hundreds of
+randomly generated models. Any disagreement beyond rounding is a defect, and it comes with an exact, repeatable test case.</p>
+
+<div class="verdict">
+<div class="box pass"><b class="big">MODFLOW 6.8.2: passes</b>
+299 valid models (149 linear, 150 nonlinear), 8 rules for linear and 6 for nonlinear models. Every rule holds to about 1e-11 of the head range.
+No defects found.</div>
+<div class="box find"><b class="big">SWMM 5.2.4: 3 findings</b>
+A memory-safety bug (buffer overflow), rounded unit constants (US and metric give up to 3.3% different flows), and a loose
+solver tolerance (input order changes flows by up to 0.67%). Each one has a tested fix.</div>
+</div>
+
+<h2>1. Method</h2>
+<p>For each program, a generator builds random but physically sensible models. Each model is run once as given and once per rule
+in a transformed form whose correct answer is known exactly. The difference is measured relative to the range of the result. A
+rule fails if that difference is clearly above the solver's own tolerance. Each failure is then traced to a cause in the source code
+and confirmed by rebuilding the program with the cause removed.</p>
+<table>
+<tr><th>Rule</th><th>What is changed</th><th>Exact expectation</th></tr>
+<tr><td>Mirror / transpose</td><td>Grid flipped left–right, or rows and columns swapped</td><td>Answer flipped or swapped the same way</td></tr>
+<tr><td>Scaling</td><td>Every stress and fixed head multiplied by c (linear models)</td><td>Answer multiplied by c</td></tr>
+<tr><td>Superposition</td><td>Two stress sets applied together (linear models)</td><td>h(A+B) = h(A) + h(B) − h(0)</td></tr>
+<tr><td>Order</td><td>Wells, rivers, subcatchments or nodes listed in another order</td><td>Identical answer</td></tr>
+<tr><td>Splitting</td><td>One well or drain split into two halves in the same cell; one package split into two</td><td>Identical answer</td></tr>
+<tr><td>Units</td><td>Whole model converted exactly from US to SI units</td><td>Identical answer after converting back</td></tr>
+<tr><td>Solver</td><td>Different linear solver or preconditioner</td><td>Identical to solver tolerance</td></tr>
+<tr><td>Continuity</td><td>None; the program's own water balance is read</td><td>Mass balance closes</td></tr>
+</table>
+
+<h2>2. MODFLOW 6.8.2 (USGS)</h2>
+<p>Official 6.8.2 executable. Models have 1–3 layers, up to 21 × 21 cells, log-normal hydraulic conductivity (σ ≈ 1.0–1.2 in ln K),
+inactive cells, fixed-head edges, wells and recharge. The nonlinear round adds water-table layers (Newton–Raphson), rivers and drains,
+and heavy pumping in 40% of the models.</p>
+<table>
+<tr><th>Round</th><th>Models</th><th>Largest difference (relative to head range)</th><th>Result</th></tr>
+<tr><td>Linear (confined)</td><td class="n">150</td><td>mirror 1.9e-11 · transpose 8.1e-13 · scaling 1.4e-11 · superposition 1.5e-11 · well order 0 ·
+well split 0 · CG vs BiCGSTAB 1.2e-11 · budget error 0.000%</td><td>149 pass, 1 invalid model*</td></tr>
+<tr><td>Nonlinear (water table, rivers, drains)</td><td class="n">150</td><td>mirror 1.1e-12 · transpose 1.3e-12 · river order 0 · drain split 4.6e-10 ·
+package split 0 · preconditioner 1.4e-12 · budget error 0.000%</td><td>141 pass, 9 infeasible**</td></tr>
+<tr><td>Heavy pumping with well cut-back on</td><td class="n">9</td><td>all rules ≤ 2.2e-10</td><td>9 pass</td></tr>
+</table>
+<p class="small">* One random model contained a block of cells cut off from every fixed-head boundary but with pumping in it. No steady
+solution exists, and MODFLOW correctly reported non-convergence. ** These 9 models pump more water than the aquifer can supply. MODFLOW
+correctly fails to converge. With its <code>AUTO_FLOW_REDUCE</code> option on, all 9 converge and pass every rule.<br>
+A first run showed scaling and superposition differences of up to 4.9e-7 in 4 models. These came from the test harness: flopy writes inputs
+with 7 significant digits by default. With full-precision inputs they fall to about 1e-11. This is worth knowing for anyone who builds
+MODFLOW models with flopy and needs better than 1e-7 reproducibility.</p>
+
+<h2 class="pb">3. EPA SWMM 5.2.4</h2>
+<p>Built from EPA's tagged source; results are bit-identical to the official <code>swmm-toolkit</code> package (engine 5.2.4). Models are
+random tree networks with 4–25 junctions, circular conduits, Horton infiltration and a 6-hour storm, using both kinematic-wave (KINWAVE) and
+dynamic-wave (DYNWAVE) routing. In the 60-network batch below, every link flow and node depth is compared at every report step.</p>
+
+<h3>Finding 1. Buffer overflow on the input-file path (memory safety)</h3>
+<p><code>getAbsolutePath()</code> passes the 260-byte global <code>InpDir</code> to <code>realpath()</code>, which requires 4096 bytes.
+On Ubuntu's default fortified build, <b>any relative input path aborts the program</b> with "buffer overflow detected". Without fortification,
+a folder path longer than 259 characters writes past <code>InpDir</code> into neighbouring globals. AddressSanitizer reports a
+global-buffer-overflow, a write of 326 bytes. The absolute-path branch has a second overflow, in <code>sstrncpy</code>.
+The same code is on EPA's <code>master</code> and <code>develop</code> branches.<br>
+<b>Fix:</b> resolve into a local <code>PATH_MAX</code> buffer and copy only if it fits. Tested: the fortified build runs, ASan is clean
+for 320-character relative and absolute paths, and output is byte-identical on normal runs.</p>
+
+<h3>Finding 2. Rounded unit constants: the same model gives different answers in US and metric units</h3>
+<p>Several conversion factors in <code>swmm5.c</code> are cut to 4–5 digits: m³ → ft³ and CMS flow use 0.02832 instead of 0.028316846592
+(1.1e-4 off), and acre → ft² uses 2.2956e-5 instead of 1/43560. The flow routing amplifies these small differences:</p>
+<table>
+<tr><th>60 networks, US vs exact SI copy</th><th>SWMM 5.2.4 as released</th><th>Exact constants + tight KW tolerance</th></tr>
+<tr><td>KINWAVE, largest difference anywhere</td><td class="n">3.3% (median 0.57%)</td><td class="n">7e-8</td></tr>
+<tr><td>DYNWAVE, largest difference anywhere</td><td class="n">1.2% (median 0.04%)</td><td class="n">8.5e-8</td></tr>
+<tr><td>Reproducer: outfall peak flow</td><td class="n">7.6130 vs 7.5334 cfs (1.05%)</td><td class="n">identical to output precision</td></tr>
+</table>
+
+<h3>Finding 3. Kinematic-wave answers depend on input order and jump on 1e-12 changes</h3>
+<p><code>kinwave.c</code> stops its Newton solver when the step falls below <code>EPSIL = 0.001</code> of the full-pipe area. Whether one
+more iteration happens can hinge on the 16th digit of an input, so the answer jumps. Reordering the subcatchments in the file changes that
+rounding. I traced one case step by step: the inflow to one pipe matched in both runs to 9 digits, while its outflow differed by 1.1%.</p>
+<table>
+<tr><th>24 KINWAVE networks</th><th>EPSIL = 0.001 (as released)</th><th>EPSIL = 1e-10</th></tr>
+<tr><td>One subcatchment area changed by a relative 1e-12</td><td class="n">up to 0.29% (6 networks above 1e-6)</td><td class="n">≤ 1.3e-8</td></tr>
+<tr><td>Subcatchments, nodes and links reordered</td><td class="n">up to 0.67% (12 of 24 networks)</td><td class="n">≤ 1.3e-8</td></tr>
+<tr><td>Reproducer: outfall peak flow, subcatchments reversed</td><td class="n">10.4472 vs 10.4736 cfs (0.25%)</td><td class="n">identical</td></tr>
+</table>
+<p>In one network, a 1e-12 change flipped whether a junction reported flooding at one report step (depth 10.08 ft vs 0.82 ft).
+DYNWAVE is not affected by this finding. <i>Open point:</i> with the tighter tolerance, SWMM's reported KINWAVE routing continuity error rose
+on some networks (largest 8.3% → 9.8%). EPA may prefer a different fix, so this one is proposed for discussion.</p>
+
+<h3>Checked and found correct in SWMM</h3>
+<ul>
+<li>Renaming every node, link and subcatchment: bit-identical results in every run tested.</li>
+<li>DYNWAVE with reordered inputs or 1e-12 input changes: at most 3e-8 (smooth).</li>
+<li>A suspected discontinuity at full-pipe flow (the inlet area jumps from 0.88 to 1.0 of full) was tested by removing it. It was <b>not</b> the cause of the order dependence.</li>
+</ul>
+
+<h2>4. Reproducibility</h2>
+<ul>
+<li>Every SWMM finding has a two-file reproducer (<code>order_a/b.inp</code>, <code>units_us/si.inp</code>), a script (<code>repro.py</code>, needs <code>pip install swmm-toolkit</code>) and a patch against v5.2.4.</li>
+<li>Test generators: <code>mf6hunt.py</code> (linear), <code>mf6nl.py</code> (nonlinear), <code>swmmhunt.py</code> and <code>swbatch.py</code> (SWMM). Seeds are fixed, so every number in this report can be regenerated.</li>
+<li>Findings 1–3 have not been reported to EPA yet. Issue drafts are ready.</li>
+</ul>
+</body></html>

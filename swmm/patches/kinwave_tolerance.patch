@@ -1,0 +1,11 @@
+--- a/src/solver/kinwave.c	2023-10-10 12:49:35.000000000 +0000
++++ b/src/solver/kinwave.c	2026-12-25 16:24:33.647240565 +0000
+@@ -29,7 +29,7 @@
+ //-----------------------------------------------------------------------------
+ static const double WX      = 0.6;     // distance weighting
+ static const double WT      = 0.6;     // time weighting
+-static const double EPSIL   = 0.001;   // convergence criterion
++static const double EPSIL   = 1.0e-10;   // convergence criterion
+ 
+ //-----------------------------------------------------------------------------
+ //  Shared variables
