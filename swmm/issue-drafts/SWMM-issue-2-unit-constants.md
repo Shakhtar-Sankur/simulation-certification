@@ -27,6 +27,8 @@ The routing amplifies these differences of about 1e-4.
 | DYNWAVE, 5.2.4 as released | 1.2% (median 0.037%) |
 | both, exact constants (+ tight KW tolerance, issue 3) | 8.5e-8 (float32 output precision) |
 
-Attached `units_us.inp` / `units_si.inp` (same network, exact conversion) and `repro.py`: peak outfall flow 7.6130 cfs (US) vs 7.5334 cfs (SI converted back), **1.05% apart**; 3.35% somewhere in the network.
+[`units_us.inp`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/repro/units_us.inp) / [`units_si.inp`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/repro/units_si.inp) (same network, exact conversion) and [`repro.py`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/repro/repro.py): peak outfall flow 7.6130 cfs (US) vs 7.5334 cfs (SI converted back), **1.05% apart**; 3.35% somewhere in the network.
 
-**Fix (tested)** — attached `unit_constants.patch`: replace the factors with exact values. With exact constants, the DYNWAVE US-vs-SI difference falls from up to 1.2% to 8.5e-8. For CFS models only the LANDAREA factor changes (3.7e-5 relative).
+**Fix (tested)** — [`unit_constants.patch`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/patches/unit_constants.patch): replace the factors with exact values. With exact constants, the DYNWAVE US-vs-SI difference falls from up to 1.2% to 8.5e-8. For CFS models only the LANDAREA factor changes (3.7e-5 relative).
+
+All test files, patches and the full test report: https://github.com/Shakhtar-Sankur/simulation-certification

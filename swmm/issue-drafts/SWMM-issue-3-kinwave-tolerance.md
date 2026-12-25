@@ -4,7 +4,7 @@
 
 **What happens**
 
-The same KINWAVE model with the subcatchments listed in a different order gives different flows. In the attached `order_a.inp` / `order_b.inp` (identical except that `[SUBCATCHMENTS]`, `[SUBAREAS]` and `[INFILTRATION]` are listed in reverse order), peak outfall flow is 10.4472 vs 10.4736 cfs (**0.25% apart**).
+The same KINWAVE model with the subcatchments listed in a different order gives different flows. In [`order_a.inp`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/repro/order_a.inp) / [`order_b.inp`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/repro/order_b.inp) (identical except that `[SUBCATCHMENTS]`, `[SUBAREAS]` and `[INFILTRATION]` are listed in reverse order), peak outfall flow is 10.4472 vs 10.4736 cfs (**0.25% apart**).
 
 Changing one subcatchment's area by a relative 1e-12 changes flows by 0.15–0.29%. Re-ordering only changes floating-point rounding (the 16th digit), so this sensitivity explains the order dependence. In one network, a 1e-12 change flipped whether a junction reported flooding at a report step (depth 10.08 ft vs 0.82 ft).
 
@@ -23,4 +23,6 @@ I traced one case step by step: inflow to conduit C1 was identical in both runs 
 
 DYNWAVE is not affected (1e-12 changes give at most 5e-16).
 
-**Possible fix** — attached `kinwave_tolerance.patch` sets `EPSIL` to 1e-10 (Newton converges quadratically, so the extra cost is one or two iterations). One thing I noticed and can't explain yet: with the tighter tolerance, the reported flow-routing continuity error went up on some networks (largest across the 24 KINWAVE networks: 8.3% → 9.8%). So this may deserve a closer look rather than just a constant change.
+**Possible fix** — [`kinwave_tolerance.patch`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/patches/kinwave_tolerance.patch) sets `EPSIL` to 1e-10 (Newton converges quadratically, so the extra cost is one or two iterations). One thing I noticed and can't explain yet: with the tighter tolerance, the reported flow-routing continuity error went up on some networks (largest across the 24 KINWAVE networks: 8.3% → 9.8%). So this may deserve a closer look rather than just a constant change.
+
+All test files, patches and the full test report: https://github.com/Shakhtar-Sankur/simulation-certification

@@ -20,7 +20,7 @@ sstrncpy(absPath, fname, strlen(fname));   /* copies the whole name whatever `si
 
 1. Build on Ubuntu 24.04 (gcc 13 turns on `_FORTIFY_SOURCE` at `-O2`):
    `cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build`
-2. Run any model with a relative path:
+2. Run any model (for example [`order_a.inp`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/repro/order_a.inp)) with a relative path:
    `cd some/folder && /path/to/runswmm model.inp model.rpt model.out`
 
    ```
@@ -41,7 +41,7 @@ sstrncpy(absPath, fname, strlen(fname));   /* copies the whole name whatever `si
    ```
    Passing the same long path as an absolute path overflows in `sstrncpy` (swmm5.c:1408, called from getAbsolutePath:1600).
 
-**Fix (tested)** — attached `inpdir_overflow.patch`: resolve into a local `char[PATH_MAX]`, copy only if it fits, and bound the absolute-path copy by `size`.
+**Fix (tested)** — [`inpdir_overflow.patch`](https://github.com/Shakhtar-Sankur/simulation-certification/blob/main/swmm/patches/inpdir_overflow.patch): resolve into a local `char[PATH_MAX]`, copy only if it fits, and bound the absolute-path copy by `size`.
 
 ```c
 #else
@@ -61,3 +61,5 @@ else
 ```
 
 With the patch: the fortified build runs relative paths; ASan is clean for a 320-character relative path and a 320-character absolute path; the report and binary output files are identical to the unpatched build on normal runs.
+
+All test files, patches and the full test report: https://github.com/Shakhtar-Sankur/simulation-certification
